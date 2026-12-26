@@ -48,12 +48,15 @@ jobs:
       - name: Build the solver and the proof checker
         run: |
           (cd .tools/cadical && ./configure && make -j4)
-          make -C .tools/drat-trim drat-trim
+          # The Makefile's command plus _DEFAULT_SOURCE: with -std=c99 alone, glibc
+          # hides getc_unlocked, which GCC 14 and later reject.
+          gcc .tools/drat-trim/drat-trim.c -std=c99 -D_DEFAULT_SOURCE -O2 -o .tools/drat-trim/drat-trim
       # The release checksum is the pin; building Z3 from source takes too long.
+      # This build is for glibc 2.43, which Ubuntu 26.04 has and 24.04 does not.
       - name: Fetch Z3
         run: |
-          curl -fsSL -o z3.zip https://github.com/Z3Prover/z3/releases/download/z3-5.3.3/z3-5.3.3-x64-glibc-2.39.zip
-          echo "d56f60b06f432f33de5810f7f1a384a339131f361e2d54d08ea83eea14326880  z3.zip" | sha256sum -c -
+          curl -fsSL -o z3.zip https://github.com/Z3Prover/z3/releases/download/z3-5.5.0/z3-5.5.0-x64-glibc-2.43.zip
+          echo "fad139a681b8cbf5bb3a26e910238235b4a7a6e4dff592e76dc15321f128740e  z3.zip" | sha256sum -c -
           unzip -q z3.zip -d .tools/z3
       # The source commits above are the pin. The binaries differ from the local
       # macOS ones, and their bytes can change with the runner's compiler, so
@@ -62,7 +65,7 @@ jobs:
         run: |
           cadical="$PWD/.tools/cadical/build/cadical"
           checker="$PWD/.tools/drat-trim/drat-trim"
-          z3="$PWD/.tools/z3/z3-5.3.3-x64-glibc-2.39/bin/z3"
+          z3="$PWD/.tools/z3/z3-5.5.0-x64-glibc-2.43/bin/z3"
           mkdir -p "$RUNNER_TEMP/artifacts"
           {
             echo "CALX_CADICAL=$cadical"
