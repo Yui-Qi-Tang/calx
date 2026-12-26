@@ -48,7 +48,9 @@ jobs:
       - name: Build the solver and the proof checker
         run: |
           (cd .tools/cadical && ./configure && make -j4)
-          make -C .tools/drat-trim drat-trim
+          # The Makefile's command plus _DEFAULT_SOURCE: with -std=c99 alone, glibc
+          # hides getc_unlocked, which GCC 14 and later reject.
+          gcc .tools/drat-trim/drat-trim.c -std=c99 -D_DEFAULT_SOURCE -O2 -o .tools/drat-trim/drat-trim
       # The release checksum is the pin; building Z3 from source takes too long.
       # This build is for glibc 2.43, which Ubuntu 26.04 has and 24.04 does not.
       - name: Fetch Z3
