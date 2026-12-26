@@ -1,5 +1,29 @@
 # Validation
 
+## Sandpile — 2026-12-27
+
+`sandpile` was added on macOS arm64 with Go 1.27.5 and the pinned CaDiCaL and
+DRAT-trim. `automaton` did not change.
+
+| Check | Method | Result |
+| --- | --- | --- |
+| The rule | `Simulate` against a separate version of the rule on heights: 250 random piles on every grid from 1×1 to 5×5, all heights 0–7, every step | Same heights and `Topples` bits |
+| `Settle` against `Simulate` | The same piles: final heights, topplings per cell and the first stable step | Equal |
+| Order of topplings | 50 random piles with heights up to 19, one random cell toppled at a time | Same final heights and topplings |
+| Identity piles | Sizes 2 and 3; adding the identity to the full pile gives the full pile again | Pass |
+| Real tools | Opposite corners of a 3×3 grid: UNSAT with checked proofs for 1–3 steps, SAT and replayed for 4. A toppling next to an empty cell never leaves the grid empty: UNSAT | Pass |
+| Example | Both outputs in the README compared with a run | Equal |
+| Test strength | 32 hand-written mutants of `sandpile.go` on copies | All killed |
+
+A first design used seven bits per cell, one for each grain that leaves and for each
+that stays, so that `Violates` could count grains. It was dropped. A solver could start
+from a cell that sheds a grain in one direction only, which no pile does, and answered
+SAT to the last question above. It also needed about five times as many clauses.
+
+Settling a random 128×128 pile with heights 0–7 took 5,662 steps and 0.5 s, one run.
+
+Not covered: Linux, avalanche statistics, and grids larger than 7×7 with a solver.
+
 ## FHP-II and FHP-III — 2026-12-26
 
 `lga.FHPII` and `lga.FHPIII` were added on macOS arm64 with Go 1.27.5 and the pinned
