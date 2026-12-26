@@ -162,6 +162,26 @@ FHPIII). They average
 over all given states, and a region without particles has zero velocity. HPP is
 not an isotropic fluid model.
 
+## Sandpile
+
+`sandpile.Pile` is a Width×Height grid with at least one cell in each direction and
+open edges. A cell with four or more grains loses four in the next step and each
+neighbor on the grid gains one; grains that leave the grid are lost. All such cells
+topple in the same step. A state holds heights 0 to 7 in binary, and every state is
+valid. Call `Validate` before using a value as a System; `State`, `Heights` and
+`Settle` validate it themselves.
+
+`State` accepts heights 0 to 7 and `Settle` any height from 0; other heights, and
+lists or states of the wrong size, fail with `sandpile.ErrInput`. For heights up to 7,
+`Settle` takes the same steps as `automaton.Simulate`; a taller cell also topples only
+once per step. `Steps` is the first time at which every cell has at most three grains. The
+final heights and the topplings per cell do not depend on the order of topplings;
+`Steps` does. `Settle` always ends, because the edges are open. It checks its context
+before every step and returns the context's error without a partial result.
+
+`Pile` offers no `automaton.Quantity`. A cell away from the edges takes 192 clauses per
+step, so a 4×4 grid fits 365 steps in the default budget and a 7×7 grid 86.
+
 ## SAT and artifacts
 
 CNF variables have contiguous one-based IDs. Signed clause literals are nonzero.

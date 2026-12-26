@@ -28,7 +28,7 @@ classDiagram
 ```
 
 The diagram covers the v0 types. The v0.1 `automaton` and `lga` types and the
-`mus` and `linear` types have their own sections below. `Graph`/`Projection` refer to `incidence`; `Model`
+`sandpile`, `mus` and `linear` types have their own sections below. `Graph`/`Projection` refer to `incidence`; `Model`
 through `Trace` refer to `finite`; `CNF`/validation/artifacts refer to `sat`. `VariableMap` in the diagram
 means `[]finite.Variable`. `SolverResult` means `cadical.Result`.
 
@@ -313,6 +313,25 @@ bounce-back wall) and provides `Validate() error`. Forward simulation uses
 `HPP.Run(start, steps)` and, for the three FHP types,
 `Run(start, steps, choose func(step, cell int) bool)`. `Run` returns only the final
 state.
+
+## Sandpile
+
+Source: [sandpile.go](../sandpile/sandpile.go). `sandpile.Pile{Width, Height}` is an
+`automaton.System` with 3 bits per cell: the cell's height from 0 to 7 in binary,
+lowest bit first. `Topples` (2) is the index of the bit that is true from height 4.
+Cell (x, y) has index `y*Width + x`.
+
+| Method | Return | Meaning |
+| --- | --- | --- |
+| `State(heights)` | `automaton.State, error` | The state with these heights, each 0 to 7 |
+| `Heights(state)` | `[]int, error` | The height of every cell |
+| `Settle(ctx, heights)` | `Settled, error` | The pile after every cell became stable |
+
+| `Settled` field | Type | Meaning |
+| --- | --- | --- |
+| `Heights` | `[]int` | Final height of every cell, at most 3 |
+| `Topplings` | `[]int` | How often each cell toppled; after one grain on a stable pile, the sum is the avalanche size |
+| `Steps` | `int` | Steps until no cell toppled any more |
 
 ## CNF, assignments and verification records
 

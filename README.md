@@ -12,6 +12,7 @@ linear integer profile. Packages can be imported independently.
 | `finite` | Validated categorical model → operation matrix → exact-length CNF; assignment → trace | [Matrices and CNF](#2-finite-project-and-compile) |
 | `automaton` | Caller-implemented synchronous Boolean automaton → exact-length CNF; assignment → replayable trajectory (v0.1) | [Simulate, prove and break](#5-automaton-and-lga-simulate-prove-and-break-a-lattice-gas) |
 | `lga` | HPP, FHP-I, FHP-II and FHP-III lattice gases with walls as `automaton.System`; fast simulation, conserved quantities, density and velocity fields (v0.1) | [Simulate, prove and break](#5-automaton-and-lga-simulate-prove-and-break-a-lattice-gas) |
+| `sandpile` | Bak-Tang-Wiesenfeld sandpile on a grid with open edges as `automaton.System`; avalanches settled directly | [Settle an avalanche](#9-sandpile-settle-an-avalanche) |
 | `sat` | CNF, DIMACS, total-assignment checking, limits and explicit validation records | [Check a formula](#3-sat-check-a-formula) |
 | `sat/cadical` | Pinned CaDiCaL and DRAT-trim processes, checked results and retained artifacts | [Checked solve and trace](#4-satcadical-solve-check-and-decode) |
 | `mus` | Caller-implemented `Oracle` over constraint groups → one irreducible conflicting subset, for any backend | [Shrink a conflict](#6-mus-shrink-a-conflict) |
@@ -32,6 +33,7 @@ linear integer profile. Packages can be imported independently.
 | [Finite model primer](docs/finite-primer.md) | A picture-based introduction to finite models, queries and their CNF encoding |
 | [Automata primer](docs/automata-primer.md) | A picture-based introduction to automata, their CNF encoding and Garden of Eden states |
 | [Lattice gas primer](docs/lga-primer.md) | A picture-based introduction to HPP and FHP lattice gases and the questions a solver can answer about them |
+| [Sandpile primer](docs/sandpile-primer.md) | A worked avalanche, how a pile becomes bits and how to ask a solver what an avalanche can reach |
 | [Conflict localization primer](docs/mus-primer.md) | A picture-based walk through shrinking a conflict, its guarantees and writing an Oracle |
 | [Linear integer primer](docs/linear-primer.md) | A picture-based introduction to linear integer problems, what Z3's answers guarantee and how they differ from CaDiCaL's |
 | [Validation log](docs/validation.md) | Dated verification records and retained evidence |
@@ -39,8 +41,8 @@ linear integer profile. Packages can be imported independently.
 ## Library examples
 
 Run all commands below from the repository root. Sections 1–3 and 8 use only Go.
-Sections 4, 6 and 7 require explicitly pinned solver executables, and section 5
-needs them only for `-check`.
+Sections 4, 6 and 7 require explicitly pinned solver executables, and sections 5
+and 9 need them only for `-check`.
 
 ### 1. incidence: project and reconstruct
 
@@ -1417,6 +1419,49 @@ Use `Sum` or `Read` for content and `Parse` for text from outside. A cast such a
 calls `Validate`, as the tool runners do. The zero value means absent, while empty
 content has the ordinary digest shown in `empty_content`.
 
+### 9. sandpile: settle an avalanche
+
+A cell with four or more grains topples: it loses four, and each of its four
+neighbors gains one. `Settle` topples a pile until every cell is stable:
+
+```go
+p := sandpile.Pile{Width: 5, Height: 5}
+heights := make([]int, p.Cells()) // cell (x, y) is heights[y*Width+x]
+for cell := range heights {
+	heights[cell] = 3
+}
+heights[2*p.Width+2]++ // one more grain in the middle
+settled, err := p.Settle(ctx, heights)
+```
+
+The [runnable example](examples/sandpile/main.go) prints the result:
+
+```sh
+go run ./examples/sandpile
+```
+
+```json
+{"heights":[[1,3,3,3,1],[3,1,3,1,3],[3,3,0,3,3],[3,1,3,1,3],[1,3,3,3,1]],"topplings":[[1,1,1,1,1],[1,2,2,2,1],[1,2,3,2,1],[1,2,2,2,1],[1,1,1,1,1]],"avalanche_size":35,"steps":5}
+```
+
+`Pile` is also an `automaton.System`. With `-check` and the four `CALX_*` tool
+variables from section 4, the example drops a grain in one corner of a 4×4 grid, so
+that the corner has four, and leaves the rest of the stable pile open. It asks after
+1, 2, 3 and more steps whether the opposite corner has enough grains to topple:
+
+```sh
+mkdir -p artifacts
+go run ./examples/sandpile -check -artifacts artifacts/go-sandpile
+```
+
+```json
+{"far_corner_topples_by_step":["UNSAT","UNSAT","UNSAT","UNSAT","UNSAT","SAT"],"start":[[4,3,3,3],[3,3,3,3],[3,3,3,3],[3,3,3,3]]}
+```
+
+On no stable pile does that happen within five steps, with checked proofs, and on one
+it happens after six. The statuses do not depend on the solver; `start` does. The
+[sandpile primer](docs/sandpile-primer.md) explains the encoding and the query.
+
 ## Standalone command
 
 ```sh
@@ -1517,11 +1562,12 @@ Opt-in actual solver acceptance, with the four tool variables above and
 `CALX_ARTIFACTS` naming an existing fresh acceptance parent:
 
 ```sh
-go test -tags resolverintegration -count=1 -run TestRealTools ./sat/cadical ./lga ./mus
+go test -tags resolverintegration -count=1 -run TestRealTools ./sat/cadical ./lga ./sandpile ./mus
 ```
 
 The `lga` tests prove conservation laws of all four lattice gases, find counterexamples for
-deliberately broken rules, and check walls and chirality.
+deliberately broken rules, and check walls and chirality. The `sandpile` test checks
+how soon an avalanche can cross a grid.
 
 The Z3 acceptance reads `CALX_Z3`, `CALX_Z3_DIGEST` and `CALX_ARTIFACTS`:
 
@@ -1552,7 +1598,7 @@ go test -tags resolverintegration -count=1 -run TestRealTools ./linear/z3
 ## Requirements and version
 
 Experimental, unreleased: v0 is complete, v0.1 adds `automaton` and `lga`, and
-`mus`, `linear` and `linear/z3` followed.
+`mus`, `linear`, `linear/z3` and `sandpile` followed.
 Development and verification use **Go 1.27.5**, which `go.mod` also declares
 as the minimum; consumers need at least that version.
 The library module currently uses only the Go standard library. Verification
@@ -1561,6 +1607,7 @@ Projection and encoding
 run without external executables; SAT solving requires the pinned CaDiCaL and
 DRAT-trim tools described above, and `linear/z3` requires a pinned Z3. The CLI
 exposes the incidence, finite and checked-solve operations to Python and other
-consumers; `automaton`, `lga`, `mus` and `linear` are Go-only.
+consumers; `automaton`, `lga`, `mus`, `linear` and `sandpile` are
+Go-only.
 
 License: [MIT](LICENSE).

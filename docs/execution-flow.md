@@ -14,7 +14,7 @@ to `state=on`, with an exact horizon of one.
 | [2. Matrix to CNF](#2-operation-matrix-to-cnf) | Validation, time-indexed variables and the actual emitted clauses |
 | [3. Resolver internals](#3-logic-resolver-internals) | Pinned tools, execution, SAT/UNSAT/UNKNOWN branches and retained artifacts |
 | [4. Result to trace](#4-result-to-trace) | Error handling, answer-specific guarantees and decoding with the original Encoding |
-| [5. Automata and lattice gases](#5-automata-and-lattice-gases) | `automaton.System` to CNF, conserved-quantity queries, replay, and forward simulation with `lga` |
+| [5. Automata and lattice gases](#5-automata-and-lattice-gases) | `automaton.System` to CNF, conserved-quantity queries, replay, and forward simulation with `lga` and `sandpile` |
 | [6. Conflict localization](#6-conflict-localization) | `mus.Oracle`, the check sequence and what each stop leaves |
 | [7. Linear integers](#7-linear-integers) | `linear.Problem` to SMT-LIB, the two Z3 processes and the model check |
 
@@ -314,13 +314,15 @@ declared system, step count and patterns.
 path: one plane per direction, 64 cells per word, streaming by
 row shifts and collisions by bitwise logic. `Run` of `lga.FHPII` and `lga.FHPIII`
 keeps one byte per cell and looks collisions up in a table. `Density` and `Velocity` average
-the resulting states over blocks.
+the resulting states over blocks. `sandpile.Pile.Settle` takes the same steps as
+`Simulate` on plain heights and visits only the cells that can topple next.
 
 **Source:** [automaton.Compile](../automaton/compile.go),
 [totalizer and Violates](../automaton/quantity.go),
 [Simulate and Replay](../automaton/automaton.go), [lga HPP](../lga/hpp.go),
 [lga FHP](../lga/fhp.go), [bit-packed Run](../lga/packed.go),
-[rest-particle collisions and Run](../lga/fhprest.go).
+[rest-particle collisions and Run](../lga/fhprest.go),
+[sandpile](../sandpile/sandpile.go).
 
 ## 6. Conflict localization
 
