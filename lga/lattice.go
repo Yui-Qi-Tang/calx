@@ -20,9 +20,10 @@ var ErrInput = errors.New("invalid lattice input")
 type geometry struct {
 	width, height int
 	walls         []bool
-	bits          int          // bits per cell, one per direction
-	steps         [][2]int     // lattice offset (dx, dy) moved by each direction
-	velocity      [][2]float64 // Cartesian unit velocity of each direction
+	bits          int          // bits per cell, one per direction plus any rest particle
+	moving        int          // number of directions; a rest particle's bit comes after them
+	steps         [][2]int     // lattice offset (dx, dy) moved by each bit
+	velocity      [][2]float64 // Cartesian velocity of each bit
 }
 
 func (g geometry) cells() int { return g.width * g.height }
@@ -55,12 +56,14 @@ func (g geometry) arrivals(cell int) []automaton.Bit {
 	return in
 }
 
-// bounce reverses every arriving particle, the rule at a wall cell.
+// bounce reverses every moving particle, the rule at a wall cell. A rest
+// particle stays.
 func (g geometry) bounce(in, out []bool) {
-	half := g.bits / 2
-	for d := range g.bits {
-		out[d] = in[(d+half)%g.bits]
+	half := g.moving / 2
+	for d := range g.moving {
+		out[d] = in[(d+half)%g.moving]
 	}
+	copy(out[g.moving:], in[g.moving:g.bits])
 }
 
 func (g geometry) mass() automaton.Quantity {

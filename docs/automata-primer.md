@@ -55,7 +55,7 @@ what a cell means:
 | `Inputs(c)` | left neighbor, cell c itself, right neighbor |
 | `Next(c, in, out)` | `out[0] = in[0] XOR in[2]` |
 
-`lga.HPP` and `lga.FHP` are the same idea with more bits per cell: one bit per
+The `lga` gases are the same idea with more bits per cell: one bit per
 direction, true when a particle moves that way.
 
 ## 2. Two ways to use it

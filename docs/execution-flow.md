@@ -250,13 +250,13 @@ SAT trace. Complete fields are in [data structures](data-structures.md).
 ## 5. Automata and lattice gases
 
 The v0.1 route starts from a caller-supplied `automaton.System` instead of a
-finite model. `lga.HPP` and `lga.FHP` are such systems, but any type that
+finite model. The `lga` gases are such systems, but any type that
 implements the four methods works. The solver stage (section 3) and the
 answer-specific checks (section 4) are the same as for the finite route.
 
 ```mermaid
 flowchart TD
-    Sys["automaton.System<br/>(lga.HPP, lga.FHP or caller type)"] --> Shape["readShape: cells, bits,<br/>distinct in-range inputs, fan-in ≤ 12"]
+    Sys["automaton.System<br/>(an lga gas or caller type)"] --> Shape["readShape: cells, bits,<br/>distinct in-range inputs, fan-in ≤ 12"]
     Query["automaton.Query<br/>Steps, Start, Goal, Forbidden, Violates"] --> Check["Query.validate"]
     Shape --> Check --> Budget["encodingSize vs budget<br/>(variables, clauses, literals)"]
     Budget --> Tables["ruleTable: Next once per cell and input row"]
@@ -266,7 +266,7 @@ flowchart TD
     Solve --> Res["Result: status + checked model or proof"]
     Res -->|SAT assignment| Decode["Encoding.Decode"] --> Traj["Trajectory: Steps+1 states,<br/>choice bits per step"]
     Traj --> Replay["automaton.Replay: re-run Next step by step"]
-    Sys --> Sim["automaton.Simulate, or lga Run (bit-packed)"] --> States["Forward states"]
+    Sys --> Sim["automaton.Simulate, or lga Run"] --> States["Forward states"]
     States --> Flow["lga Density / Velocity"]
 ```
 
@@ -312,13 +312,15 @@ declared system, step count and patterns.
 **Forward simulation.** `automaton.Simulate` runs any System cell by cell.
 `lga.HPP.Run` and `lga.FHP.Run` produce the same final state with a bit-packed
 path: one plane per direction, 64 cells per word, streaming by
-row shifts and collisions by bitwise logic. `Density` and `Velocity` average
+row shifts and collisions by bitwise logic. `Run` of `lga.FHPII` and `lga.FHPIII`
+keeps one byte per cell and looks collisions up in a table. `Density` and `Velocity` average
 the resulting states over blocks.
 
 **Source:** [automaton.Compile](../automaton/compile.go),
 [totalizer and Violates](../automaton/quantity.go),
 [Simulate and Replay](../automaton/automaton.go), [lga HPP](../lga/hpp.go),
-[lga FHP](../lga/fhp.go), [bit-packed Run](../lga/packed.go).
+[lga FHP](../lga/fhp.go), [bit-packed Run](../lga/packed.go),
+[rest-particle collisions and Run](../lga/fhprest.go).
 
 ## 6. Conflict localization
 
@@ -412,7 +414,7 @@ The third also includes the finite variable map and model/query digest. See the
 [README solve example](../README.md#4-satcadical-solve-check-and-decode) for checked SAT and
 UNSAT executions with explicitly pinned local tools.
 
-For the automaton route, `go run ./examples/lga` runs a forward simulation and
+For the automaton route, `go run ./examples/lga` runs two forward simulations and
 `go test -run ExampleCompile ./automaton` checks the 72-clause example above.
 
 For conflict localization, `go test -run 'ExampleShrink|TestMUSPrimer' ./mus` runs

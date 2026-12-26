@@ -143,8 +143,22 @@ FHP cell six. The HPP collision exchanges exact head-on east–west and
 north–south pairs. Without walls it conserves mass and momentum, including
 momentum along every row and column. Quantity helpers name
 bits only. An out-of-range row or column yields a quantity that Compile rejects.
+`lga.FHPII` and `lga.FHPIII` are FHP-II and FHP-III. They share FHP's lattice, cell
+order, walls and single choice bit, and add at most one rest particle per cell at
+bit `HexRest` (6). It stays in its cell, on a wall too, and counts in Mass and
+Density; Velocity divides by it but it has no momentum. Both conserve mass and
+momentum without walls. For each value of the choice bit a collision table is a
+permutation, and the other value undoes it. The
+[primer](lga-primer.md#6-rest-particles-fhp-ii-and-fhp-iii) lists the collisions
+and which outcome the choice bit selects; changing that mapping would change
+recorded runs and digests. Each cell and step takes 1,792 clauses, against 768 for
+FHP, so a 4×4 lattice fits 15 steps in the default budget. A one-step proof of the
+whole-lattice mass finishes in under a second on 2×1 and passes the default proof
+size limit on 3×1.
+
 Density and Velocity require block to divide both dimensions and every state to
-have `Bits()*Width*Height` bits (4 per cell for HPP, 6 for FHP). They average
+have `Bits()*Width*Height` bits (4 per cell for HPP, 6 for FHP, 7 for FHPII and
+FHPIII). They average
 over all given states, and a region without particles has zero velocity. HPP is
 not an isotropic fluid model.
 

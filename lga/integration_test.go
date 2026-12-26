@@ -174,6 +174,62 @@ func (l leakyFHP) Next(cell int, in, out []bool) {
 	}
 }
 
+// leakyRest breaks a gas with rest particles on purpose: a mover that should
+// scatter off a rest particle disappears.
+type leakyRest struct{ restGas }
+
+func (l leakyRest) Next(cell int, in, out []bool) {
+	l.restGas.Next(cell, in, out)
+	if in[HexE] && in[HexRest] && !in[HexNE] && !in[HexNW] && !in[HexW] && !in[HexSW] && !in[HexSE] {
+		out[HexNE] = false
+	}
+}
+
+func TestRealToolsRestParticles(t *testing.T) {
+	r := realRunner(t, "lga-rest")
+	for name, gas := range restGases(2, 1, nil) {
+		for quantity, q := range map[string]automaton.Quantity{"mass": gas.Mass(), "momentum-q": gas.MomentumQ(), "momentum-r": gas.MomentumR()} {
+			t.Run(name+"-conserves-"+quantity, func(t *testing.T) {
+				if status, _ := solve(t, r, name+"-conserves-"+quantity, gas, automaton.Query{Steps: 1, Violates: q}); status != sat.UNSAT {
+					t.Fatalf("status %s, want UNSAT", status)
+				}
+			})
+		}
+	}
+	for name, gas := range restGases(3, 3, nil) {
+		t.Run(name+"-leaky-mass", func(t *testing.T) {
+			status, run := solve(t, r, name+"-leaky-mass", leakyRest{gas}, automaton.Query{Steps: 2, Violates: gas.Mass()})
+			if status != sat.SAT || !changes(gas.Mass(), run.States, 7) {
+				t.Fatalf("status %s, want a counterexample that loses mass", status)
+			}
+		})
+	}
+	// A mover meets a rest particle in a wall-free 3×3 lattice and becomes the
+	// two movers beside it; it cannot pass.
+	start := automaton.Pattern{}
+	for c := range 9 {
+		for b := range 7 {
+			start[automaton.Bit{Cell: c, Index: b}] = false
+		}
+	}
+	start[automaton.Bit{Cell: 3, Index: HexE}] = true
+	start[automaton.Bit{Cell: 4, Index: HexRest}] = true
+	for name, gas := range restGases(3, 3, nil) {
+		t.Run(name+"-scatters", func(t *testing.T) {
+			goal := automaton.Pattern{{Cell: 4, Index: HexNE}: true, {Cell: 4, Index: HexSE}: true}
+			if status, _ := solve(t, r, name+"-scatters", gas, automaton.Query{Steps: 1, Start: start, Goal: goal}); status != sat.SAT {
+				t.Fatalf("status %s, want SAT", status)
+			}
+		})
+		t.Run(name+"-cannot-pass", func(t *testing.T) {
+			goal := automaton.Pattern{{Cell: 4, Index: HexE}: true}
+			if status, _ := solve(t, r, name+"-cannot-pass", gas, automaton.Query{Steps: 1, Start: start, Goal: goal}); status != sat.UNSAT {
+				t.Fatalf("status %s, want UNSAT", status)
+			}
+		})
+	}
+}
+
 func TestRealToolsFHPAndWalls(t *testing.T) {
 	r := realRunner(t, "lga-fhp")
 
