@@ -414,7 +414,7 @@ The third also includes the finite variable map and model/query digest. See the
 [README solve example](../README.md#4-satcadical-solve-check-and-decode) for checked SAT and
 UNSAT executions with explicitly pinned local tools.
 
-For the automaton route, `go run ./examples/lga` runs a forward simulation and
+For the automaton route, `go run ./examples/lga` runs two forward simulations and
 `go test -run ExampleCompile ./automaton` checks the 72-clause example above.
 
 For conflict localization, `go test -run 'ExampleShrink|TestMUSPrimer' ./mus` runs

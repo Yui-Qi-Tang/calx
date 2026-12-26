@@ -133,7 +133,12 @@ viscous, so it can show livelier flow on the same lattice.
 | Bits per cell | 6 | 7 | 7 |
 | States of a cell that can collide | 5 of 64 | 22 of 128 | 76 of 128 |
 | Viscosity at density 0.3 per bit, Boltzmann theory | 0.685 | 0.294 | 0.099 |
-| The same, measured from a decaying shear wave | 0.689 ± 0.012 | 0.323 ± 0.007 | 0.104 ± 0.003 |
+| The same, measured from a decaying shear wave | 0.688 ± 0.002 | 0.326 ± 0.001 | 0.111 ± 0.001 |
+
+The theory assumes that particles meeting in a cell are unrelated. In the gas,
+earlier collisions leave correlations between them, for example when particles meet
+again. They raise the viscosity, by about a tenth for `FHPII` and `FHPIII` here; see the
+[measurements](validation.md#why-the-viscosity-is-above-the-boltzmann-value).
 
 Below, 0–5 are the directions from `HexE` counterclockwise, R is the rest particle
 and i is any direction; add 60° turns by counting modulo 6. An arrow leads to the
@@ -169,7 +174,7 @@ that.
 
 Single particles are noisy. `Density` and `Velocity` average over
 block×block regions of cell indices (squares on HPP, parallelograms on FHP)
-and over the states passed in. `examples/lga` starts a 16×8
+and over the states passed in. The first simulation of `examples/lga` starts a 16×8
 grid with east movers in columns 0–3 and west movers in column 8, runs 8
 steps and averages 4×4 blocks:
 
@@ -184,6 +189,19 @@ steps and averages 4×4 blocks:
 | x velocity (momentum per particle) | −1 | 1 | 1 | 0 |
 
 Both block rows give the same numbers, since every row started the same.
+
+The second simulation is an `FHPIII` gas that starts out drifting east between two
+walls. After 1,000 steps of a 128×128 lattice, the average x velocity of each row of
+32×32 blocks shows the walls slowing the gas next to them first:
+
+| Block row | Start | After 1,000 steps |
+| --- | ---: | ---: |
+| r 0–31, including a wall | 0.20 | 0.11 |
+| r 32–63 | 0.19 | 0.19 |
+| r 64–95 | 0.19 | 0.19 |
+| r 96–127, including a wall | 0.19 | 0.11 |
+
+The gas is noisy, so single blocks differ from their row by up to about 0.03.
 
 ## 8. Asking the solver
 

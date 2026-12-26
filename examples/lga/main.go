@@ -1,6 +1,6 @@
-// Command lga demonstrates an HPP lattice gas: forward simulation with flow
-// fields, and with -check a proved conservation law and a counterexample for a
-// deliberately broken collision rule.
+// Command lga demonstrates two lattice gases: forward simulation of HPP and of
+// FHP-III between walls, with flow fields, and with -check a proved conservation
+// law of HPP and a counterexample for a deliberately broken collision rule.
 package main
 
 import (
@@ -10,6 +10,8 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"math"
+	"math/rand/v2"
 	"os"
 
 	"github.com/Yui-Qi-Tang/calx/automaton"
@@ -28,16 +30,20 @@ func main() {
 		err = runCheck(context.Background(), *artifacts)
 	} else {
 		err = simulate()
+		if err == nil {
+			err = channel()
+		}
 	}
 	if err != nil {
 		log.Fatal(err)
 	}
 }
 
-func value(q automaton.Quantity, s automaton.State) int {
+// value sums a conserved quantity over a state with the given bits per cell.
+func value(q automaton.Quantity, s automaton.State, bits int) int {
 	v := 0
 	for _, t := range q {
-		if s[t.Bit.Cell*4+t.Bit.Index] {
+		if s[t.Bit.Cell*bits+t.Bit.Index] {
 			v += t.Weight
 		}
 	}
@@ -75,10 +81,70 @@ func simulate() error {
 		Density   [][]float64 `json:"density"`
 		VelocityX [][]float64 `json:"velocity_x"`
 	}{
-		Mass:      [2]int{value(h.Mass(), start), value(h.Mass(), last)},
-		MomentumX: [2]int{value(h.MomentumX(), start), value(h.MomentumX(), last)},
+		Mass:      [2]int{value(h.Mass(), start, h.Bits()), value(h.Mass(), last, h.Bits())},
+		MomentumX: [2]int{value(h.MomentumX(), start, h.Bits()), value(h.MomentumX(), last, h.Bits())},
 		Density:   density,
 		VelocityX: ux,
+	})
+}
+
+// channel runs 1,000 steps of FHP-III on a 128×128 lattice with a wall along the
+// first and the last row. The gas starts out drifting east at the same speed
+// everywhere, and the walls slow it down. It reports the mass and 32×32 block
+// averages of x velocity.
+func channel() error {
+	const width, height = 128, 128
+	walls := make([]bool, width*height)
+	for q := range width {
+		walls[q], walls[(height-1)*width+q] = true, true
+	}
+	f := lga.FHPIII{Width: width, Height: height, Walls: walls}
+
+	// The chance that each bit of a fluid cell holds a particle. More particles
+	// move east than west. HexRest is a particle at rest: it stays in its cell
+	// until a collision sets it moving.
+	chance := [7]float64{
+		lga.HexE: 0.5, lga.HexNE: 0.3, lga.HexNW: 0.3,
+		lga.HexW: 0.1, lga.HexSW: 0.3, lga.HexSE: 0.3,
+		lga.HexRest: 0.3,
+	}
+	rng := rand.New(rand.NewPCG(1, 0))
+	start := make(automaton.State, f.Cells()*f.Bits())
+	for cell := range f.Cells() {
+		for bit, p := range chance {
+			start[cell*f.Bits()+bit] = !walls[cell] && rng.Float64() < p
+		}
+	}
+
+	// Run asks for one bit per fluid cell and step, which picks the outcome where
+	// a collision has two. Here it is random.
+	last, err := f.Run(start, 1000, func(_, _ int) bool { return rng.IntN(2) == 1 })
+	if err != nil {
+		return err
+	}
+	before, _, err := f.Velocity([]automaton.State{start}, 32)
+	if err != nil {
+		return err
+	}
+	after, _, err := f.Velocity([]automaton.State{last}, 32)
+	if err != nil {
+		return err
+	}
+	for _, field := range [][][]float64{before, after} {
+		for _, row := range field {
+			for i, u := range row {
+				row[i] = math.Round(u*100) / 100
+			}
+		}
+	}
+	return json.MarshalEncode(jsontext.NewEncoder(os.Stdout), struct {
+		Mass   [2]int      `json:"fhp3_mass"`
+		Before [][]float64 `json:"fhp3_velocity_x_start"`
+		After  [][]float64 `json:"fhp3_velocity_x_end"`
+	}{
+		Mass:   [2]int{value(f.Mass(), start, f.Bits()), value(f.Mass(), last, f.Bits())},
+		Before: before,
+		After:  after,
 	})
 }
 
@@ -127,7 +193,7 @@ func runCheck(ctx context.Context, artifacts string) error {
 	if broken == sat.SAT {
 		// The mass at every time; some step changes it.
 		for _, s := range run.States {
-			out.Counterexample = append(out.Counterexample, value(h.Mass(), s))
+			out.Counterexample = append(out.Counterexample, value(h.Mass(), s, h.Bits()))
 		}
 	}
 	return json.MarshalEncode(jsontext.NewEncoder(os.Stdout), out)

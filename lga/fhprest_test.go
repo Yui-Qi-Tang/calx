@@ -262,8 +262,8 @@ func TestFHPIIIIsSelfDual(t *testing.T) {
 	}
 }
 
-// The Boltzmann viscosities of FHP-II and FHP-III from the literature. Equation 2
-// of arXiv:1701.08754 gives the one for FHP-III.
+// The Boltzmann viscosities of FHP-II and FHP-III from Table 1 of Frisch et al.,
+// Lattice Gas Hydrodynamics in Two and Three Dimensions, 1987.
 func TestRestViscosityMatchesLiterature(t *testing.T) {
 	for _, d := range []float64{0.05, 0.1, 0.2, 0.3, 0.5, 0.7} {
 		e := 1 - d

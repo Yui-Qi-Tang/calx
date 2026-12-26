@@ -78,7 +78,7 @@ func TestLGAPrimerWall(t *testing.T) {
 	}
 }
 
-// TestLGAPrimerFlow repeats examples/lga without -check.
+// TestLGAPrimerFlow repeats the HPP simulation of examples/lga.
 func TestLGAPrimerFlow(t *testing.T) {
 	h := HPP{Width: 16, Height: 8}
 	start := make(automaton.State, h.Cells()*4)
