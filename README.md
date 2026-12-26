@@ -1793,7 +1793,7 @@ go test -tags resolverintegration -count=1 -run TestRealTools ./linear/z3
 
 Experimental, unreleased: v0 is complete, v0.1 adds `automaton` and `lga`, and
 `mus`, `linear` and `linear/z3` followed.
-Development and verification use **Go 1.27.3**, which `go.mod` also declares
+Development and verification use **Go 1.27.5**, which `go.mod` also declares
 as the minimum; consumers need at least that version.
 The library module currently uses only the Go standard library. Verification
 also runs pinned errcheck v1.30.0 as an external Go development tool.
