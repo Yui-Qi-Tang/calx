@@ -182,6 +182,29 @@ before every step and returns the context's error without a partial result.
 `Pile` offers no `automaton.Quantity`. A cell away from the edges takes 192 clauses per
 step, so a 4×4 grid fits 365 steps in the default budget and a 7×7 grid 86.
 
+## Block automata
+
+`margolus.Grid` is a periodic grid with an even Width and Height of at least 2. The step
+from time t to t+1 rewrites the 2×2 blocks whose cell at offset (0, 0) has even
+coordinates for even t and odd ones for odd t. Times may be negative. `Rule` maps each
+block content to the next one; entries above 15 and the zero Rule fail with
+`margolus.ErrInput`, and so do lists and states of the wrong size. Call `Validate` before
+using a value as a System or calling `Bit`; `State`, `At` and `Run` validate it
+themselves.
+
+`Run(cells, from, to)` gives the cells that `At` reads from `automaton.Simulate`. With to before from
+it applies the inverse rule in reverse order, so `Run(Run(cells, a, b), b, a)` is `cells`.
+That needs a Rule that is a permutation, or it fails with `margolus.ErrInput`.
+
+One automaton cell is one block, so `Cells()` is Width×Height/4. Every state is a valid
+grid. A state bit is a different grid cell at each time: `Bit(x, y, t)` names it, with
+coordinates that wrap. For a query whose run starts at time 0, take Start bits at time 0
+and Goal bits at time Steps. `Forbidden` and `Violates` apply the same bits at every time,
+which are grid cells that move along a diagonal; Calx cannot detect a query that expects them to.
+
+`Grid` offers no `automaton.Quantity`. A block takes 64 clauses per step, so an 8×8 grid
+fits 781 steps in the default budget and a 16×16 grid 195.
+
 ## SAT and artifacts
 
 CNF variables have contiguous one-based IDs. Signed clause literals are nonzero.
