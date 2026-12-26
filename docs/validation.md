@@ -1,33 +1,5 @@
 # Validation
 
-## Evolve example — 2026-12-26
-
-`examples/evolve` was added on macOS arm64 with Go 1.27.5 and the pinned CaDiCaL
-and DRAT-trim. It changes no package.
-
-| Check | Method | Result |
-| --- | --- | --- |
-| Proved rules are right | `-check` with seeds 1–24; each final rule run from all 2,048 starts by a separate Python simulator | 24 of 24 proved, all agree |
-| Counterexamples are real | The same simulator runs the rule that passed the samples from the first counterexample | Fails in 19 of 19; the other 5 runs needed no counterexample |
-| Repeatable | Seed 1 run twice with the same tools | Identical output |
-| Evaluation limit | Copies with the limit at 163, the count seed 1 needs, and at 162 | The first succeeds, the second fails |
-| README source and output | Source compared byte for byte without its package comment; both outputs compared for seed 1 | Pass |
-
-The 24 runs took 25 to 5,922 evaluations and 0 to 10 counterexamples. Copies with
-other constants, three seeds each and nine processes at once, took:
-
-| Cells, steps | Proved | Counterexamples | Time |
-| --- | ---: | ---: | ---: |
-| 13, 26 | 3 of 3 | 2–12 | 1.2–5.5 s |
-| 15, 30 | 3 of 3 | 23–25 | 17–23 s |
-| 17, 34 | 2 of 3 | 15–17 | 28–33 s |
-
-The third run at 17 cells was stopped at 75 s. The eight proved rules also pass
-every start in the Python simulator. Each time is one run.
-
-Not covered: Linux, other tasks or rule shapes, and automated tests. CI builds and
-vets the example but does not run it.
-
 ## Finite field limit — 2026-10-31
 
 Observed locally on macOS arm64 with Go 1.27.3 and the pinned CaDiCaL and
