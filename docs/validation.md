@@ -1,5 +1,31 @@
 # Validation
 
+## FHP-II and FHP-III — 2026-12-26
+
+`lga.FHPII` and `lga.FHPIII` were added on macOS arm64 with Go 1.27.5 and the pinned
+CaDiCaL and DRAT-trim. `automaton` did not change.
+
+| Check | Method | Result |
+| --- | --- | --- |
+| Collision tables | All 128 states and both choices: mass and momentum kept, a permutation undone by the other choice, symmetric under 60° turns and under reflection with the other choice | Pass |
+| FHP-III outcomes | Derived from the definition by grouping states with equal mass and momentum; self-duality checked separately | Pass, 76 states change |
+| Which outcome a choice selects | One state of every kind written out in a test; the tables in the [primer](lga-primer.md#6-rest-particles-fhp-ii-and-fhp-iii) parsed by a temporary script and compared with the code | Pass |
+| Viscosity in theory | Computed from the tables in the Boltzmann approximation at six densities, against the formulas in the literature. The FHP-III one was read in [arXiv:1701.08754](https://arxiv.org/abs/1701.08754), equation 2; the FHP-II one was not checked against a source | Equal to 1e-9 |
+| Viscosity in simulation | Decay of a shear wave on 1024×64 cells over 60 steps with `Run`, density 0.3 per bit, 12 seeds, temporary program | 0.323 ± 0.007 for FHP-II (theory 0.294), 0.104 ± 0.003 for FHP-III (0.099); FHP-I gives 0.689 ± 0.012 (0.685) |
+| Conservation | One step from every state and choice of a two-cell lattice, with and without a wall | Pass |
+| `Run` against `Simulate` | Six sizes with and without walls, 0, 1 and 25 steps. It found a bug before release: a rest particle on a wall gained a mover | Pass after the fix |
+| Real tools | Mass and momentum proofs on 2×1, a counterexample to a leaky rule, and scattering off a rest particle | Pass |
+| Test strength | 27 hand-written mutants on a copy. One was missed at first, a wrong momentum component, and one did not compile | All 27 killed after a new test |
+
+One-step proofs on 3×1: momentum took 0.4 s and 0.8 s. Mass, with 21 terms, was UNSAT
+after 12 s and 17 s, but its proof passed the default 64 MiB limit, so it is unchecked.
+`FHPIII.Run` took 1.7 ms for 20 steps of a 128×128 lattice, against 17 ms for
+`Simulate` and 1.2 ms for `FHP.Run`.
+
+Not covered: Linux, the collision tables of the original papers, which were not
+compared entry by entry, and any flow beyond the shear wave. FHP-II's measured
+viscosity is about 10% above the Boltzmann value; the cause was not examined.
+
 ## Evolve example — 2026-12-26
 
 `examples/evolve` was added on macOS arm64 with Go 1.27.5 and the pinned CaDiCaL

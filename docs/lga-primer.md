@@ -93,7 +93,7 @@ The last row is a known flaw of the square lattice. A head-on east-west pair
 turns into a north-south pair, so x momentum never moves from one row to
 another. A real fluid does not behave like that, which is why HPP does not
 reproduce real fluid flow. Calx keeps HPP because its invariants are known
-exactly, which makes it a good test for the solver queries in section 7.
+exactly, which makes it a good test for the solver queries in section 8.
 
 ## 5. FHP: the hexagonal lattice
 
@@ -122,7 +122,50 @@ fluid cell has one choice bit per step, provided through `automaton.Chooser`.
 `Simulate` and `FHP.Run` take a `choose` function for these bits; a solver
 treats them as free variables. Wall cells have no choice bit.
 
-## 6. From particles to flow
+## 6. Rest particles: FHP-II and FHP-III
+
+`lga.FHPII` and `lga.FHPIII` add a seventh bit, `HexRest`: a particle that stays in
+its cell until a collision moves it. More kinds of collision make the gas less
+viscous, so it can show livelier flow on the same lattice.
+
+| | `FHP` (FHP-I) | `FHPII` | `FHPIII` |
+| --- | ---: | ---: | ---: |
+| Bits per cell | 6 | 7 | 7 |
+| States of a cell that can collide | 5 of 64 | 22 of 128 | 76 of 128 |
+| Viscosity at density 0.3 per bit, Boltzmann theory | 0.685 | 0.294 | 0.099 |
+| The same, measured from a decaying shear wave | 0.689 ± 0.012 | 0.323 ± 0.007 | 0.104 ± 0.003 |
+
+Below, 0–5 are the directions from `HexE` counterclockwise, R is the rest particle
+and i is any direction; add 60° turns by counting modulo 6. An arrow leads to the
+outcome when the choice bit is true, and the last state leads back to the first.
+When it is false, every arrow is reversed.
+
+Both gases have these collisions:
+
+| Collision | States |
+| --- | --- |
+| Head-on pair, with or without R | {0,3} → {1,4} → {2,5} |
+| Symmetric triple, with or without R | {0,2,4} → {1,3,5} |
+| A mover meets a rest particle, and back | {i,R} → {i+1,i−1} |
+
+`FHPIII` also has:
+
+| Collision | States |
+| --- | --- |
+| Two opposite holes, with or without R | {1,2,4,5} → {2,3,5,0} → {3,4,0,1} |
+| Three particles | {i+1,i−1,R} → {i,i+1,i+4} → {i,i−1,i+2} |
+| Four particles | {i,i+1,i−1,i+3} → {i,i+1,i+4,R} → {i,i−1,i+2,R} |
+| Five particles | {i,i+1,i+2,i+4,i+5} → {i,i+1,i−1,i+3,R} |
+
+With them every state that shares its mass and momentum with another one changes.
+Five states with three particles and no momentum share both values, and five with
+four particles do. There the pairs rotate and the triples swap, so R stays as it is.
+
+At a wall every mover turns back, and a rest particle stays where it is. It still
+counts in `Mass()` and `Density`, so leave `HexRest` false on walls unless you want
+that.
+
+## 7. From particles to flow
 
 Single particles are noisy. `Density` and `Velocity` average over
 block×block regions of cell indices (squares on HPP, parallelograms on FHP)
@@ -142,9 +185,9 @@ steps and averages 4×4 blocks:
 
 Both block rows give the same numbers, since every row started the same.
 
-## 7. Asking the solver
+## 8. Asking the solver
 
-Because an HPP or FHP value is an `automaton.System`, the same rule can be
+Because every gas is an `automaton.System`, the same rule can be
 compiled to CNF. A query with `Violates` asks: **is there any start state from
 which this quantity changes at some step within k steps?** A run that changes
 it and changes it back counts too.
@@ -161,16 +204,18 @@ q := automaton.Query{Steps: 3, Violates: h.Mass()}
 The broken rule is in `examples/lga`, run with `-check`. A SAT answer is
 decoded into a `Trajectory` and replayed with `automaton.Replay` before it is
 trusted. The `lga` real-tool tests ask the same kind of questions for momentum,
-per-row momentum, walls and FHP.
+per-row momentum, walls and the FHP gases.
 
 An UNSAT answer covers every start state of that lattice size and step count,
 not larger lattices or longer runs. Conservation proofs are counting arguments
 and get slow as lattices grow; see the
 [measured limits](validation.md#measured-conservation-proofs-are-counting-arguments).
 
-## 8. Run and Simulate
+## 9. Run and Simulate
 
 `automaton.Simulate` keeps every state and works for any System. `HPP.Run` and
-`FHP.Run` pack 64 cells of one direction into one 64-bit word and return only
-the final state; they give the same result as `Simulate`. On a 128×128 HPP
-lattice for 20 steps, `Run` took 0.30 ms against 8.6 ms for `Simulate`.
+`FHP.Run` pack 64 cells of one direction into one 64-bit word, and `FHPII.Run` and
+`FHPIII.Run` keep one byte per cell. All return only the final state and give the
+same result as `Simulate`. On a 128×128 HPP
+lattice for 20 steps, `Run` took 0.30 ms against 8.6 ms for `Simulate`. On the same
+size, `FHPIII.Run` took 1.7 ms against 17 ms.

@@ -302,11 +302,17 @@ choice bit. Its quantities are `Mass()`, `MomentumQ()` and `MomentumR()`: the
 Cartesian momentum is `Q*(1, 0) + R*(1/2, √3/2)`. `Density` and `Velocity` use
 block×block regions of axial indices, and velocity is Cartesian.
 
-Both types take `Walls []bool` (nil, or one entry per cell; true marks a
-bounce-back wall) and provide `Validate() error`. Forward simulation uses
-`automaton.Simulate(lattice, start, steps, choose)`, or the bit-packed
-`HPP.Run(start, steps)` and `FHP.Run(start, steps, choose func(step, cell int) bool)`.
-Both `Run` methods return only the final state.
+`lga.FHPII{Width, Height, Walls}` and `lga.FHPIII{Width, Height, Walls}` have FHP's
+fields, methods, cell order and choice bit, and 7 bits per cell: the six directions
+and `HexRest` (6), the rest particle. `HexRest` is a bit index, not a direction, so
+arithmetic such as `(d+3)%6` does not apply to it.
+
+Every type takes `Walls []bool` (nil, or one entry per cell; true marks a
+bounce-back wall) and provides `Validate() error`. Forward simulation uses
+`automaton.Simulate(lattice, start, steps, choose)`, or the faster
+`HPP.Run(start, steps)` and, for the three FHP types,
+`Run(start, steps, choose func(step, cell int) bool)`. `Run` returns only the final
+state.
 
 ## CNF, assignments and verification records
 

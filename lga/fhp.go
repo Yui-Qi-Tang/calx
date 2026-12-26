@@ -30,7 +30,7 @@ var fhpVelocity = func() [][2]float64 {
 }()
 
 // FHP is the Frisch-Hasslacher-Pomeau FHP-I lattice gas: six moving particles
-// per cell on a hexagonal lattice, no rest particle. Cells are indexed in axial
+// per cell on a hexagonal lattice, no rest particle. FHPII and FHPIII add one. Cells are indexed in axial
 // coordinates on a periodic Width×Height parallelogram: cell (q, r) has index
 // r*Width+q, and its six neighbors are at axial offsets (1,0), (0,1), (-1,1),
 // (-1,0), (0,-1) and (1,-1), in direction order.
@@ -47,7 +47,7 @@ type FHP struct {
 }
 
 func (f FHP) geometry() geometry {
-	return geometry{width: f.Width, height: f.Height, walls: f.Walls, bits: 6, steps: fhpSteps, velocity: fhpVelocity}
+	return geometry{width: f.Width, height: f.Height, walls: f.Walls, bits: 6, moving: 6, steps: fhpSteps, velocity: fhpVelocity}
 }
 
 // Validate checks the dimensions and the length of Walls.

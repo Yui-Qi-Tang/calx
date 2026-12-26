@@ -31,7 +31,7 @@ type HPP struct {
 }
 
 func (h HPP) geometry() geometry {
-	return geometry{width: h.Width, height: h.Height, walls: h.Walls, bits: 4, steps: hppSteps, velocity: hppVelocity}
+	return geometry{width: h.Width, height: h.Height, walls: h.Walls, bits: 4, moving: 4, steps: hppSteps, velocity: hppVelocity}
 }
 
 // Validate checks the dimensions and the length of Walls.

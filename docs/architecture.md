@@ -164,10 +164,12 @@ define their JSON forms with private structs.
   `Encoding.Decode` and checks the result with `automaton.Replay`. A
   `Violates` query asks whether a signed sum of bits can change at any step of
   the run; UNSAT is a conservation proof bounded to that run.
-- Implemented: `lga` provides the HPP and FHP-I lattice gases as
+- Implemented: `lga` provides the HPP, FHP-I, FHP-II and FHP-III lattice gases as
   `automaton.System` values, with bounce-back walls, conserved-quantity
-  helpers, density and velocity averaging, and bit-packed `Run` methods for
-  fast forward simulation. It imports only `automaton`. It does not claim to
+  helpers, density and velocity averaging, and `Run` methods for fast forward
+  simulation. FHP-II and FHP-III came after v0.1 and needed no change to
+  `automaton`. Each gas is its own type, because its bits per cell and the layout
+  of a state are fixed by the type. It imports only `automaton`. It does not claim to
   reproduce a real fluid.
 - Implemented: the CLI's `pin-tools` command writes a tool manifest that solve
   commands accept through `--tools`, as an alternative to the four tool flags.

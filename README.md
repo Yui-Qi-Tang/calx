@@ -11,7 +11,7 @@ linear integer profile. Packages can be imported independently.
 | `incidence` | Directed multigraph topology ↔ source/target incidence matrices, IDs and opaque relation masks | [Project and reconstruct](#1-incidence-project-and-reconstruct) |
 | `finite` | Validated categorical model → operation matrix → exact-length CNF; assignment → trace | [Matrices and CNF](#2-finite-project-and-compile) |
 | `automaton` | Caller-implemented synchronous Boolean automaton → exact-length CNF; assignment → replayable trajectory (v0.1) | [Simulate, prove and break](#5-automaton-and-lga-simulate-prove-and-break-a-lattice-gas), [evolve and prove a rule](#9-evolve-a-rule-then-prove-it) |
-| `lga` | HPP and FHP-I lattice gases with walls as `automaton.System`; bit-packed simulation, conserved quantities, density and velocity fields (v0.1) | [Simulate, prove and break](#5-automaton-and-lga-simulate-prove-and-break-a-lattice-gas) |
+| `lga` | HPP, FHP-I, FHP-II and FHP-III lattice gases with walls as `automaton.System`; fast simulation, conserved quantities, density and velocity fields (v0.1) | [Simulate, prove and break](#5-automaton-and-lga-simulate-prove-and-break-a-lattice-gas) |
 | `sat` | CNF, DIMACS, total-assignment checking, limits and explicit validation records | [Check a formula](#3-sat-check-a-formula) |
 | `sat/cadical` | Pinned CaDiCaL and DRAT-trim processes, checked results and retained artifacts | [Checked solve and trace](#4-satcadical-solve-check-and-decode) |
 | `mus` | Caller-implemented `Oracle` over constraint groups → one irreducible conflicting subset, for any backend | [Shrink a conflict](#6-mus-shrink-a-conflict) |
@@ -1760,7 +1760,7 @@ Opt-in actual solver acceptance, with the four tool variables above and
 go test -tags resolverintegration -count=1 -run TestRealTools ./sat/cadical ./lga ./mus
 ```
 
-The `lga` tests prove HPP and FHP conservation laws, find counterexamples for
+The `lga` tests prove conservation laws of all four lattice gases, find counterexamples for
 deliberately broken rules, and check walls and chirality.
 
 The Z3 acceptance reads `CALX_Z3`, `CALX_Z3_DIGEST` and `CALX_ARTIFACTS`:
