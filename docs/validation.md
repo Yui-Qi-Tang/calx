@@ -14,13 +14,14 @@ DRAT-trim. `automaton` did not change.
 | Real tools | A cell inside an empty square of radius 4 stays empty for 4 steps (UNSAT, checked proof), and radius 3 is not enough (SAT, replayed). Four hidden cells of a 6×6 grid, two certain and two not, compared with a run from each of the 16 starts | Pass |
 | Example | Both outputs in the README compared with a run. For the hidden 4×4 square, a run from each of the 65,536 starts leaves two that fit, which differ in the three cells that the example leaves open | Equal |
 | Test strength | 40 hand-written mutants of `margolus.go` on copies | All killed |
+| Linux amd64 in CI | CI run on merge commit `06aec3c`: `make verify`, `make race` and the real-tool tests of `margolus` | Pass |
 
 With a larger hidden square, 8×8 on a 16×16 grid over 16 steps, a trial version decided
 each of 12 sampled cells in at most 1.2 s, all certain. That is one random start.
 `Run` took about 2.5 ms for 20 steps of a 128×128 grid, and `Simulate` about 4.3 ms.
 
-Not covered: Linux, recovery with rules other than the billiard ball, and how often
-hidden cells are certain.
+Not covered: the timings, the mutants and the README outputs on Linux, recovery with
+rules other than the billiard ball, and how often hidden cells are certain.
 
 ## Sandpile — 2026-12-27
 
@@ -36,6 +37,7 @@ DRAT-trim. `automaton` did not change.
 | Real tools | Opposite corners of a 3×3 grid: UNSAT with checked proofs for 1–3 steps, SAT and replayed for 4. A toppling next to an empty cell never leaves the grid empty: UNSAT | Pass |
 | Example | Both outputs in the README compared with a run | Equal |
 | Test strength | 32 hand-written mutants of `sandpile.go` on copies | All killed |
+| Linux amd64 in CI | CI run on merge commit `06aec3c`: `make verify`, `make race` and the real-tool tests of `sandpile` | Pass |
 
 A first design used seven bits per cell, one for each grain that leaves and for each
 that stays, so that `Violates` could count grains. It was dropped. A solver could start
@@ -44,7 +46,8 @@ SAT to the last question above. It also needed about five times as many clauses.
 
 Settling a random 128×128 pile with heights 0–7 took 5,662 steps and 0.5 s, one run.
 
-Not covered: Linux, avalanche statistics, and grids larger than 7×7 with a solver.
+Not covered: the timings, the mutants and the README outputs on Linux, avalanche
+statistics, and grids larger than 7×7 with a solver.
 
 ## FHP-II and FHP-III — 2026-12-26
 
@@ -64,14 +67,16 @@ CaDiCaL and DRAT-trim. `automaton` did not change.
 | Real tools | Mass and momentum proofs on 2×1, a counterexample to a leaky rule, and scattering off a rest particle | Pass |
 | `examples/lga` | The FHP-III channel with seeds 1–8, and the same without walls. README source and output compared with the program | The two block rows that include the walls slow from about 0.19 to 0.10–0.12 in all 8; without walls every block row stays within 0.18–0.21 |
 | Test strength | 27 hand-written mutants on a copy. One was missed at first, a wrong momentum component, and one did not compile | All 27 killed after a new test |
+| Linux amd64 in CI | CI run on merge commit `06aec3c`: `make verify`, `make race` and the real-tool tests of `lga` | Pass |
 
 One-step proofs on 3×1: momentum took 0.4 s and 0.8 s. Mass, with 21 terms, was UNSAT
 after 12 s and 17 s, but its proof passed the default 64 MiB limit, so it is unchecked.
 `FHPIII.Run` took 1.7 ms for 20 steps of a 128×128 lattice, against 17 ms for
 `Simulate` and 1.2 ms for `FHP.Run`.
 
-Not covered: Linux, a published entry-by-entry table for FHP-III, which the paper only
-defines as collision-saturated, and flows beyond the shear wave and this channel.
+Not covered: the timings, the viscosity measurements, the mutants and the README outputs
+on Linux, a published entry-by-entry table for FHP-III, which the paper only defines as
+collision-saturated, and flows beyond the shear wave and this channel.
 
 ### Why the viscosity is above the Boltzmann value
 
