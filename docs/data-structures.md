@@ -28,7 +28,7 @@ classDiagram
 ```
 
 The diagram covers the v0 types. The v0.1 `automaton` and `lga` types and the
-`sandpile`, `mus` and `linear` types have their own sections below. `Graph`/`Projection` refer to `incidence`; `Model`
+`sandpile`, `margolus`, `mus` and `linear` types have their own sections below. `Graph`/`Projection` refer to `incidence`; `Model`
 through `Trace` refer to `finite`; `CNF`/validation/artifacts refer to `sat`. `VariableMap` in the diagram
 means `[]finite.Variable`. `SolverResult` means `cadical.Result`.
 
@@ -332,6 +332,24 @@ Cell (x, y) has index `y*Width + x`.
 | `Heights` | `[]int` | Final height of every cell, at most 3 |
 | `Topplings` | `[]int` | How often each cell toppled; after one grain on a stable pile, the sum is the avalanche size |
 | `Steps` | `int` | Steps until no cell toppled any more |
+
+## Block automata
+
+Source: [margolus.go](../margolus/margolus.go). `margolus.Grid{Width, Height, Rule}` is an
+`automaton.System` with one cell and 4 bits per 2×2 block. `margolus.Rule` is
+`[16]uint8`: the next content of a block for each content, where bit `dx + 2*dy` is the
+cell at offset (dx, dy). `BilliardBall()` and `Critters()` return rules. A list of grid
+cells is `[]bool` with cell (x, y) at index `y*Width + x`.
+
+| Method | Return | Meaning |
+| --- | --- | --- |
+| `Run(cells, from, to)` | `[]bool, error` | The cells at time to; backward if to is before from |
+| `State(cells, t)` | `automaton.State, error` | The state that holds these cells at time t |
+| `At(state, t)` | `[]bool, error` | The cells of a state at time t |
+| `Bit(x, y, t)` | `automaton.Bit` | The state bit of cell (x, y) at time t |
+
+At time t, block (i, j) has index `j*Width/2 + i` and its cell at offset (0, 0) is grid
+cell (2i+t−1, 2j+t−1), modulo the grid size.
 
 ## CNF, assignments and verification records
 

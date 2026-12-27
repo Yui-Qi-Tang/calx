@@ -6,7 +6,7 @@ third-party Go dependency. `sat/cadical` uses `internal/toolrun` and `sat`;
 `finite`, `automaton`, `sat/cadical`, the internal tool packages and the CLI
 package also use `internal/jsoncompat` for their JSON bytes;
 `finite`, `automaton`, `mus` and `linear` use `sat`; `linear/z3` uses `linear`,
-`sat`, `internal/toolrun` and `internal/jsoncompat`; `lga` and `sandpile` use only `automaton`;
+`sat`, `internal/toolrun` and `internal/jsoncompat`; `lga`, `sandpile` and `margolus` use only `automaton`;
 `incidence` is independent of all of them. The leaf package `digest` owns content
 identifiers, their current algorithm and textual format.
 `finite`, `automaton`, `sat`, `sat/cadical`, `linear/z3`, tool execution and CLI
@@ -37,6 +37,8 @@ flowchart TD
     LGA --> Automaton
     Consumer --> Sandpile["sandpile"]
     Sandpile --> Automaton
+    Consumer --> Margolus["margolus"]
+    Margolus --> Automaton
     Consumer --> Cadical["sat/cadical"]
     Consumer --> MUS["mus"]
     Consumer --> Z3["linear/z3"]
@@ -177,6 +179,10 @@ define their JSON forms with private structs.
   `automaton.System`, and `Settle` to run an avalanche to its end. It imports only
   `automaton`, which did not change. It is not part of `lga`, because grains have no
   velocity and the gases' momentum, flow and wall functions do not apply.
+- Implemented after v0.1: `margolus` provides block automata as an `automaton.System`,
+  and `Run` to take them forward and, for a reversible rule, backward. It imports only
+  `automaton`, which did not change. The HPP gas is also a block rule; `lga.HPP` stays
+  the way to use it.
 - Implemented: the CLI's `pin-tools` command writes a tool manifest that solve
   commands accept through `--tools`, as an alternative to the four tool flags.
 - The v0 exclusions above still apply to everything else, including arbitrary

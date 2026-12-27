@@ -76,4 +76,4 @@ jobs:
             echo "CALX_Z3_DIGEST=$(sha256sum "$z3" | cut -d' ' -f1)"
             echo "CALX_ARTIFACTS=$RUNNER_TEMP/artifacts"
           } >> "$GITHUB_ENV"
-      - run: go test -tags resolverintegration -count=1 ./sat/cadical/ ./lga/ ./sandpile/ ./internal/cli/ ./mus/ ./linear/z3/
+      - run: go test -tags resolverintegration -count=1 ./sat/cadical/ ./lga/ ./margolus/ ./sandpile/ ./internal/cli/ ./mus/ ./linear/z3/

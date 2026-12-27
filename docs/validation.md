@@ -1,5 +1,27 @@
 # Validation
 
+## Block automata — 2026-12-27
+
+`margolus` was added on macOS arm64 with Go 1.27.5 and the pinned CaDiCaL and
+DRAT-trim. `automaton` did not change.
+
+| Check | Method | Result |
+| --- | --- | --- |
+| The rule | `Run` and `Simulate` against a separate version of the step: 112 random reversible rules, every even size from 2×2 to 8×8, from times −3 to 3, 9 steps | Same cells |
+| Backward | The same runs from every time back to the start; 1,001 steps of both named rules on 16×16 | The start |
+| Named rules | Both tables derived from their descriptions; the number of billiard-ball particles is kept, and critters complement it at every step | Pass |
+| Against `lga.HPP` | The gas rule on a grid turned by 45°, one random cluster, 8 steps | Same particles |
+| Real tools | A cell inside an empty square of radius 4 stays empty for 4 steps (UNSAT, checked proof), and radius 3 is not enough (SAT, replayed). Four hidden cells of a 6×6 grid, two certain and two not, compared with a run from each of the 16 starts | Pass |
+| Example | Both outputs in the README compared with a run. For the hidden 4×4 square, a run from each of the 65,536 starts leaves two that fit, which differ in the three cells that the example leaves open | Equal |
+| Test strength | 40 hand-written mutants of `margolus.go` on copies | All killed |
+
+With a larger hidden square, 8×8 on a 16×16 grid over 16 steps, a trial version decided
+each of 12 sampled cells in at most 1.2 s, all certain. That is one random start.
+`Run` took about 2.5 ms for 20 steps of a 128×128 grid, and `Simulate` about 4.3 ms.
+
+Not covered: Linux, recovery with rules other than the billiard ball, and how often
+hidden cells are certain.
+
 ## Sandpile — 2026-12-27
 
 `sandpile` was added on macOS arm64 with Go 1.27.5 and the pinned CaDiCaL and

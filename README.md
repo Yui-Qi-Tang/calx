@@ -12,6 +12,7 @@ linear integer profile. Packages can be imported independently.
 | `finite` | Validated categorical model → operation matrix → exact-length CNF; assignment → trace | [Matrices and CNF](#2-finite-project-and-compile) |
 | `automaton` | Caller-implemented synchronous Boolean automaton → exact-length CNF; assignment → replayable trajectory (v0.1) | [Simulate, prove and break](#5-automaton-and-lga-simulate-prove-and-break-a-lattice-gas) |
 | `lga` | HPP, FHP-I, FHP-II and FHP-III lattice gases with walls as `automaton.System`; fast simulation, conserved quantities, density and velocity fields (v0.1) | [Simulate, prove and break](#5-automaton-and-lga-simulate-prove-and-break-a-lattice-gas) |
+| `margolus` | Reversible and other block automata on the Margolus neighborhood as `automaton.System`; runs forward and backward | [Run back to the start](#10-margolus-run-back-to-the-start) |
 | `sandpile` | Bak-Tang-Wiesenfeld sandpile on a grid with open edges as `automaton.System`; avalanches settled directly | [Settle an avalanche](#9-sandpile-settle-an-avalanche) |
 | `sat` | CNF, DIMACS, total-assignment checking, limits and explicit validation records | [Check a formula](#3-sat-check-a-formula) |
 | `sat/cadical` | Pinned CaDiCaL and DRAT-trim processes, checked results and retained artifacts | [Checked solve and trace](#4-satcadical-solve-check-and-decode) |
@@ -33,6 +34,7 @@ linear integer profile. Packages can be imported independently.
 | [Finite model primer](docs/finite-primer.md) | A picture-based introduction to finite models, queries and their CNF encoding |
 | [Automata primer](docs/automata-primer.md) | A picture-based introduction to automata, their CNF encoding and Garden of Eden states |
 | [Lattice gas primer](docs/lga-primer.md) | A picture-based introduction to HPP and FHP lattice gases and the questions a solver can answer about them |
+| [Block automata primer](docs/margolus-primer.md) | A reversible collision, how a moving cut becomes bits and how to recover hidden cells with a solver |
 | [Sandpile primer](docs/sandpile-primer.md) | A worked avalanche, how a pile becomes bits and how to ask a solver what an avalanche can reach |
 | [Conflict localization primer](docs/mus-primer.md) | A picture-based walk through shrinking a conflict, its guarantees and writing an Oracle |
 | [Linear integer primer](docs/linear-primer.md) | A picture-based introduction to linear integer problems, what Z3's answers guarantee and how they differ from CaDiCaL's |
@@ -41,8 +43,8 @@ linear integer profile. Packages can be imported independently.
 ## Library examples
 
 Run all commands below from the repository root. Sections 1–3 and 8 use only Go.
-Sections 4, 6 and 7 require explicitly pinned solver executables, and sections 5
-and 9 need them only for `-check`.
+Sections 4, 6 and 7 require explicitly pinned solver executables, and sections 5,
+9 and 10 need them only for `-check`.
 
 ### 1. incidence: project and reconstruct
 
@@ -1462,6 +1464,47 @@ On no stable pile does that happen within five steps, with checked proofs, and o
 it happens after six. The statuses do not depend on the solver; `start` does. The
 [sandpile primer](docs/sandpile-primer.md) explains the encoding and the query.
 
+### 10. margolus: run back to the start
+
+A block automaton cuts the grid into 2×2 blocks and rewrites each by a table of 16
+entries. The cut moves between steps. When the table is a permutation, a run can be
+taken back:
+
+```go
+g := margolus.Grid{Width: 16, Height: 6, Rule: margolus.BilliardBall()}
+end, err := g.Run(start, 0, 1000)  // from time 0 to time 1000
+back, err := g.Run(end, 1000, 0)   // and back again
+```
+
+The [runnable example](examples/margolus/main.go) prints the three grids, highest row
+first:
+
+```sh
+go run ./examples/margolus
+```
+
+```json
+{"start":["········●····●●·","··●····●···●··●·","●··●··●●●●●·●··●","·●●·············","··●●●●··●····●●·","●····●·····●●●··"],"after_1000_steps":["··●···●···●●·●●·","·●●··········●·●","···●·●····●●···●","·●·●●···●·●·●●·●","●··●··●·········","·····●·●··●··●··"],"back_at_0":["········●····●●·","··●····●···●··●·","●··●··●●●●●·●··●","·●●·············","··●●●●··●····●●·","●····●·····●●●··"]}
+```
+
+`Grid` is also an `automaton.System`. With `-check` and the four `CALX_*` tool variables
+from section 4, the example hides the same square of an 8×8 grid at time 0 and at time 8.
+Neither end is complete, so running backward is not possible. The solver recovers what
+was hidden at time 0:
+
+```sh
+mkdir -p artifacts
+go run ./examples/margolus -check -artifacts artifacts/go-margolus
+```
+
+```json
+{"start":["●●●·●··●","●··●··●●","········","·●●·····","●····●●·","··●●●●··","···●●●··","●····●··"],"known":["●●●·●··●","●··●··●●","··????··","·●????··","●·????●·","··????··","···●●●··","●····●··"],"recovered":["●●●·●··●","●··●··●●","········","·●●·····","●·???●●·","··●●●●··","···●●●··","●····●··"]}
+```
+
+Every cell recovered at time 0 has a checked proof that the other value does not fit. A
+`?` left in `recovered` is a cell that the known cells do not decide. The
+[block automata primer](docs/margolus-primer.md) explains the encoding and the query.
+
 ## Standalone command
 
 ```sh
@@ -1562,12 +1605,12 @@ Opt-in actual solver acceptance, with the four tool variables above and
 `CALX_ARTIFACTS` naming an existing fresh acceptance parent:
 
 ```sh
-go test -tags resolverintegration -count=1 -run TestRealTools ./sat/cadical ./lga ./sandpile ./mus
+go test -tags resolverintegration -count=1 -run TestRealTools ./sat/cadical ./lga ./margolus ./sandpile ./mus
 ```
 
 The `lga` tests prove conservation laws of all four lattice gases, find counterexamples for
 deliberately broken rules, and check walls and chirality. The `sandpile` test checks
-how soon an avalanche can cross a grid.
+how soon an avalanche can cross a grid, and the `margolus` test recovers hidden cells.
 
 The Z3 acceptance reads `CALX_Z3`, `CALX_Z3_DIGEST` and `CALX_ARTIFACTS`:
 
@@ -1598,7 +1641,7 @@ go test -tags resolverintegration -count=1 -run TestRealTools ./linear/z3
 ## Requirements and version
 
 Experimental, unreleased: v0 is complete, v0.1 adds `automaton` and `lga`, and
-`mus`, `linear`, `linear/z3` and `sandpile` followed.
+`mus`, `linear`, `linear/z3`, `sandpile` and `margolus` followed.
 Development and verification use **Go 1.27.5**, which `go.mod` also declares
 as the minimum; consumers need at least that version.
 The library module currently uses only the Go standard library. Verification
@@ -1607,7 +1650,7 @@ Projection and encoding
 run without external executables; SAT solving requires the pinned CaDiCaL and
 DRAT-trim tools described above, and `linear/z3` requires a pinned Z3. The CLI
 exposes the incidence, finite and checked-solve operations to Python and other
-consumers; `automaton`, `lga`, `mus`, `linear` and `sandpile` are
-Go-only.
+consumers; `automaton`, `lga`, `mus`, `linear`, `sandpile` and
+`margolus` are Go-only.
 
 License: [MIT](LICENSE).
